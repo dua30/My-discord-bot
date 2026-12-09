@@ -2,18 +2,22 @@ const { REST, Routes } = require('discord.js');
 require('dotenv').config();
 
 const commands = [
+  { name: 'help', description: 'Show the available bot commands' },
+  { name: 'ping', description: 'Check whether the bot is online' },
+  { name: 'about', description: 'Learn about this bot' },
   {
-    name: 'help',
-    description: 'Show the available bot commands',
+    name: 'play',
+    description: 'Play a song or playlist',
+    options: [{
+      name: 'query',
+      description: 'A song name or supported URL',
+      type: 3,
+      required: true,
+    }],
   },
-  {
-    name: 'ping',
-    description: 'Check whether the bot is online',
-  },
-  {
-    name: 'about',
-    description: 'Learn about this bot',
-  },
+  { name: 'skip', description: 'Skip the current song' },
+  { name: 'stop', description: 'Stop playback and clear the queue' },
+  { name: 'queue', description: 'Show the current music queue' },
 ];
 
 async function deployCommands() {
