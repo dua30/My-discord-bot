@@ -277,3 +277,4 @@ app.post('/api/admin/skip', requireAdmin, (req, res) => {
 
 startSilence();
 app.listen(PORT, '0.0.0.0', () => console.log(`Radio server listening on ${PORT}; stream endpoint /live.mp3`));
+      
