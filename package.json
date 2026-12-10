@@ -1,21 +1,20 @@
 {
-  "name": "my-discord-bot",
-  "version": "1.1.0",
-  "description": "A beginner-friendly Discord bot with slash commands, message responses, welcome messages, and music playback.",
-  "main": "src/index.js",
+  "name": "imvu-radio-dj",
+  "version": "2.1.0",
+  "private": true,
+  "description": "A licensed-music internet radio server and mobile-friendly DJ dashboard.",
+  "main": "server.js",
   "scripts": {
-    "start": "node src/index.js",
-    "deploy": "node src/deploy-commands.js",
-    "check": "node --check src/index.js && node --check src/deploy-commands.js"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node --check server.js && node --check public/app.js && node --check src/index.js && node --check src/deploy-commands.js"
   },
   "engines": {
     "node": ">=18.0.0"
   },
   "dependencies": {
-    "discord.js": "^14.16.3",
-    "discord-player": "^6.7.1",
-    "@discord-player/extractor": "^6.1.2",
     "dotenv": "^16.4.7",
+    "express": "^4.21.2",
     "ffmpeg-static": "^5.2.0"
   },
   "license": "MIT"

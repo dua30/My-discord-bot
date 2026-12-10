@@ -1,120 +1,119 @@
-# My Discord Bot
+# IMVU Radio DJ
 
-A beginner-friendly Discord bot with general commands, text commands, welcome messages, and music playback.
+A mobile-friendly Node.js internet-radio application that replaces the original Discord bot. It does not use Discord and never requests or stores IMVU credentials.
 
 ## Features
 
-- Slash commands: `/help`, `/ping`, `/about`, `/play`, `/skip`, `/stop`, `/queue`
-- Text commands: `!help`, `!ping`, `!about`, `!play`, `!skip`, `!stop`, `!queue`
-- Song names, supported URLs, and playlists
-- Automatic welcome messages
-- FFmpeg support through `ffmpeg-static`
-- Environment-variable configuration
+- Continuous, genuine MP3 audio at `GET /live.mp3` (including silence while idle or paused)
+- Browser DJ dashboard with library management and play, pause, skip, and queue controls
+- Automatic sequential playlist playback from the library when the queue is empty
+- Public song requests held for DJ approval; requests cannot control playback
+- All DJ/admin APIs protected by `ADMIN_TOKEN`
+- `/health` endpoint suitable for a Render health check
+- FFmpeg bundled through `ffmpeg-static`
+- JSON library/queue/request persistence; configure a Render disk to persist it across deploys
 
-## Requirements
+## Music rights and accepted sources
 
-- Node.js 18 or newer
-- A Discord account
-- Permission to add an application to your server
-- A Discord server with a voice channel
+Use only music you own or are explicitly licensed to broadcast, including any rights required for online radio and the intended audience. Add a direct HTTP(S) audio URL from a public host, or a local audio file placed inside `MUSIC_DIR`. The app does not download from YouTube, social networks, or other streaming pages. You are responsible for confirming the source and your broadcast rights. Requests are reviewed by the DJ before they enter the queue.
 
-## 1. Create and configure the Discord application
+## Requirements and local setup
 
-1. Open the [Discord Developer Portal](https://discord.com/developers/applications).
-2. Select **New Application** and give it a name.
-3. Open **Bot** and select **Add Bot**.
-4. Under **Privileged Gateway Intents**, enable:
-   - **Server Members Intent**
-   - **Message Content Intent**
-5. Copy the **Application ID** from **General Information**.
-6. In the **Bot** section, reset/view the bot token and copy it privately.
-
-Never send or commit your bot token.
-
-## 2. Give the bot permissions and invite it
-
-1. Open **OAuth2 → URL Generator**.
-2. Select `bot` and `applications.commands`.
-3. Add these bot permissions:
-   - View Channels
-   - Send Messages
-   - Read Message History
-   - Embed Links
-   - Connect
-   - Speak
-4. Copy the generated URL, open it, select your server, and authorize the bot.
-
-## 3. Configure the project
+- Node.js 18 or newer and npm
+- Network access to licensed public audio URLs, or audio files stored locally
 
 ```bash
 npm install
 cp .env.example .env
 ```
 
-On Windows Command Prompt use `copy .env.example .env`.
-
-Open `.env` and set:
-
-```env
-DISCORD_TOKEN=your_real_bot_token
-CLIENT_ID=your_application_id
-GUILD_ID=your_development_server_id
-WELCOME_CHANNEL_ID=your_welcome_channel_id
-COMMAND_PREFIX=!
-```
-
-- `DISCORD_TOKEN`: the secret Bot token.
-- `CLIENT_ID`: the Application ID.
-- `GUILD_ID`: optional. Using a server ID makes slash commands appear faster during testing.
-- `WELCOME_CHANNEL_ID`: optional. If omitted, the bot uses the server system channel.
-- `COMMAND_PREFIX`: optional text-command prefix.
-
-Enable Developer Mode in Discord, then right-click a server or channel to copy its ID.
-
-## 4. Register commands and start
+Generate a strong admin token and put it in `.env` (minimum 24 characters):
 
 ```bash
-npm run deploy
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Example `.env` for local work:
+
+```env
+PORT=3000
+ADMIN_TOKEN=paste_a_generated_secret_here
+MUSIC_DIR=./music
+MUSIC_DATA_FILE=./data/radio.json
+```
+
+Put your licensed audio files under `music/`, then run:
+
+```bash
 npm start
 ```
 
-Keep the terminal running. The bot should print `Logged in as <bot-name>`.
+Visit `http://localhost:3000/`, enter the same `ADMIN_TOKEN` in the DJ token field, and click **Connect**. The public stream is `http://localhost:3000/live.mp3`; health status is `http://localhost:3000/health`.
 
-Global slash commands can take up to an hour to appear. Guild commands registered with `GUILD_ID` should appear much faster.
+Run syntax checks with `npm run check`.
 
-## 5. Use the bot
+## Dashboard and playback
 
-Join a voice channel, then try:
+- **Music library:** add, edit, remove, and queue licensed tracks.
+- **Queue:** queued tracks play first. If it is empty, the library is played in sequential rotation; if no music is configured, a continuous MP3 silence stream is sent.
+- **Playback controls:** Play resumes a paused track or starts the next queued/automatic track. Pause pauses the current FFmpeg process; the stream continues with silence. Skip advances to the next queued or playlist track.
+- **Requests:** visitors can submit a title and source. A DJ must approve or dismiss each pending request before it can be played.
 
-- `/play Never Gonna Give You Up`
-- `/play https://www.youtube.com/watch?v=dQw4w9WgXcQ`
-- `/skip`
-- `/stop`
-- `/queue`
+## API
 
-Text equivalents:
+Public endpoints:
 
-- `!play song name`
-- `!play song URL`
-- `!skip`
-- `!stop`
-- `!queue`
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/live.mp3` | Continuous `audio/mpeg` response |
+| `GET` | `/health` | Health and playback summary |
+| `GET` | `/api/status` | Public current track and queue/library summary |
+| `POST` | `/api/requests` | Submit a request for DJ review, JSON `{ "title": "...", "source": "..." }` |
 
-Music playback requires the bot to have **Connect** and **Speak** permission for the voice channel.
+Every `/api/admin/*` endpoint requires `x-admin-token: <ADMIN_TOKEN>` or `Authorization: Bearer <ADMIN_TOKEN>`:
 
-## Scripts
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/admin/state` | Admin view including pending requests |
+| `POST` | `/api/admin/library` | Add `{title, source}` |
+| `PATCH` | `/api/admin/library/:id` | Edit `{title}` and/or `{source}` |
+| `DELETE` | `/api/admin/library/:id` | Remove a library item |
+| `POST` | `/api/admin/queue` | Queue `{libraryId}` or `{title, source}` |
+| `DELETE` | `/api/admin/queue/:id` | Remove a queued item |
+| `POST` | `/api/admin/requests/:id/approve` | Approve a pending request and queue it |
+| `DELETE` | `/api/admin/requests/:id` | Dismiss a request |
+| `POST` | `/api/admin/play` | Start or resume playback |
+| `POST` | `/api/admin/pause` | Pause playback while keeping the stream alive |
+| `POST` | `/api/admin/skip` | Skip current track |
 
-- `npm start` — start the bot
-- `npm run deploy` — register commands
-- `npm run check` — check JavaScript syntax
+## Deploy on Render Web Services
 
-## Troubleshooting
+1. Push the repository to GitHub and sign in to [Render](https://render.com/).
+2. Select **New + → Web Service**, connect this repository, and choose the Node runtime.
+3. Set **Build Command** to `npm install` and **Start Command** to `npm start`.
+4. Add environment variables in Render's service settings:
+   - `ADMIN_TOKEN`: a newly generated random secret (do not reuse a public/example value).
+   - `MUSIC_DIR`: `/var/data/music` if using the persistent disk for local audio; otherwise omit it.
+   - `MUSIC_DATA_FILE`: `/var/data/radio.json`.
+5. For persistent JSON and local audio, attach a persistent disk mounted at `/var/data`. Without a disk, Render's instance filesystem is ephemeral and uploaded/edited library data and local music files may be lost on restart or deployment. Disk availability depends on your Render plan.
+6. Configure the service health-check path as `/health`, then deploy.
+7. Open the Render service URL, connect in the dashboard with `ADMIN_TOKEN`, and add legally licensed sources.
 
-- **No audio:** confirm the bot has Connect and Speak permissions, and verify Node.js is 18+.
-- **Missing audio dependencies:** run `npm install` again; `ffmpeg-static` downloads the FFmpeg binary used by Discord Player.
-- **Cannot join voice:** leave/close another voice client using the channel or verify server voice permissions.
-- **Music search fails:** try a direct supported URL or another search term.
-- **Slash commands missing:** run `npm run deploy`; verify `CLIENT_ID` and `GUILD_ID`.
-- **Welcome message missing:** enable Server Members Intent and verify the welcome channel permissions.
+Render terminates HTTPS for Web Services automatically. Use the resulting URLs:
 
-Never commit `.env`. The repository `.gitignore` prevents it from being committed.
+```text
+https://YOUR-SERVICE.onrender.com/
+https://YOUR-SERVICE.onrender.com/live.mp3
+https://YOUR-SERVICE.onrender.com/health
+```
+
+The stream response uses `Content-Type: audio/mpeg` and remains open, continuously sending MP3 frames. Render/proxy connection limits and idle policies depend on the selected service plan; verify long-running listener connections in your deployment. A free/ephemeral service may sleep or lose local data, so use an always-on service and persistent disk for production broadcasting.
+
+## Security and operations
+
+- Never commit `.env` or put the admin token in source code. Set it in Render's secret environment configuration.
+- The dashboard keeps the token in tab-scoped `sessionStorage`; clear it by clearing the field and reconnecting. Use HTTPS in production.
+- Admin endpoints use constant-time token comparison. All library, queue, request moderation, and transport controls require authentication. Public song requests are limited to request submission only.
+- Remote URLs must use HTTP(S) and resolve to public addresses; local paths must resolve inside `MUSIC_DIR`.
+- JSON state is written locally. Protect the Render disk and back up your music metadata.
+- This project does not collect or store IMVU account passwords or Discord credentials.

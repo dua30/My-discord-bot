@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101525">
+  <title>Radio DJ Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar"><div><span class="brand-mark">♫</span><strong>Radio DJ</strong></div><span id="liveBadge" class="badge">CONNECTING</span></header>
+  <main>
+    <section class="now card">
+      <div class="eyebrow">ON AIR</div><h1 id="nowPlaying">Connecting to station…</h1>
+      <p id="playbackState">Stream endpoint: <a href="/live.mp3">/live.mp3</a></p>
+      <audio controls preload="none" src="/live.mp3">Your browser does not support audio.</audio>
+      <div class="controls"><button id="playBtn" class="primary">▶ Play</button><button id="pauseBtn">Ⅱ Pause</button><button id="skipBtn">⏭ Skip</button></div>
+    </section>
+    <section class="card auth"><label for="token">DJ admin token</label><div class="row"><input id="token" type="password" autocomplete="current-password" placeholder="Enter ADMIN_TOKEN"><button id="connectBtn" class="primary">Connect</button></div><small>Token is stored in this tab only.</small></section>
+    <section class="columns">
+      <section class="card"><div class="section-title"><h2>Music library</h2><span id="libraryCount" class="count">0 songs</span></div>
+        <form id="addSongForm" class="stack"><input name="title" required maxlength="160" placeholder="Song title"><input name="source" required placeholder="Licensed MP3 URL or file in MUSIC_DIR"><button class="primary">Add to library</button></form>
+        <div id="library" class="list"></div>
+      </section>
+      <section class="card"><div class="section-title"><h2>Up next</h2><span id="queueCount" class="count">0 queued</span></div><div class="controls compact"><button id="queuePlayBtn" class="primary">▶ Play queue</button><button id="refreshBtn">Refresh</button></div><div id="queue" class="list"></div>
+        <h3>Song requests <span id="requestCount" class="count">0 pending</span></h3><div id="requests" class="list"></div>
+      </section>
+    </section>
+    <section class="card request"><h2>Request a song</h2><p>Requests are reviewed by the DJ before being played.</p><form id="requestForm" class="stack"><input name="title" required maxlength="160" placeholder="Song title"><input name="source" required placeholder="Direct licensed MP3 URL or file path"><button>Send request</button></form><div id="requestMessage" role="status"></div></section>
+  </main>
+  <footer>Only use music you own or are licensed to broadcast. No IMVU passwords are requested or stored.</footer>
+  <script src="/app.js" defer></script>
+</body>
+</html>
