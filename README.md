@@ -13,14 +13,9 @@ A mobile-friendly Node.js internet-radio application that replaces the original 
 - FFmpeg bundled through `ffmpeg-static`
 - JSON library/queue/request persistence; configure a Render disk to persist it across deploys
 
-## Music rights and accepted sources
-
-Use only music you own or are explicitly licensed to broadcast, including any rights required for online radio and the intended audience. Add a direct HTTP(S) audio URL from a public host, or a local audio file placed inside `MUSIC_DIR`. The app does not download from YouTube, social networks, or other streaming pages. You are responsible for confirming the source and your broadcast rights. Requests are reviewed by the DJ before they enter the queue.
-
 ## Requirements and local setup
 
-- Node.js 18 or newer and npm
-- Network access to licensed public audio URLs, or audio files stored locally
+Use Node.js 18 or newer and npm. `ffmpeg-static` 5.x provides platform-specific FFmpeg binaries and is compatible with the project's Node.js 18+ engine requirement. FFmpeg is installed as an npm dependency; no system FFmpeg install is needed on supported platforms.
 
 ```bash
 npm install
@@ -33,7 +28,7 @@ Generate a strong admin token and put it in `.env` (minimum 24 characters):
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Example `.env` for local work:
+Set local configuration:
 
 ```env
 PORT=3000
@@ -45,17 +40,20 @@ MUSIC_DATA_FILE=./data/radio.json
 Put your licensed audio files under `music/`, then run:
 
 ```bash
+npm run check
 npm start
 ```
 
 Visit `http://localhost:3000/`, enter the same `ADMIN_TOKEN` in the DJ token field, and click **Connect**. The public stream is `http://localhost:3000/live.mp3`; health status is `http://localhost:3000/health`.
 
-Run syntax checks with `npm run check`.
+## Music rights and accepted sources
+
+Use only music you own or are explicitly licensed to broadcast, including rights required for online radio and the intended audience. Add a direct HTTP(S) audio URL from a public host, or a local audio file placed inside `MUSIC_DIR`. The app does not download from YouTube, social networks, or other streaming pages. You are responsible for confirming the source and your broadcast rights. Requests are reviewed by the DJ before entering the queue.
 
 ## Dashboard and playback
 
 - **Music library:** add, edit, remove, and queue licensed tracks.
-- **Queue:** queued tracks play first. If it is empty, the library is played in sequential rotation; if no music is configured, a continuous MP3 silence stream is sent.
+- **Queue:** queued tracks play first. If the queue is empty, the library is played in sequential rotation; if no music is configured, a continuous MP3 silence stream is sent.
 - **Playback controls:** Play resumes a paused track or starts the next queued/automatic track. Pause pauses the current FFmpeg process; the stream continues with silence. Skip advances to the next queued or playlist track.
 - **Requests:** visitors can submit a title and source. A DJ must approve or dismiss each pending request before it can be played.
 
@@ -91,11 +89,11 @@ Every `/api/admin/*` endpoint requires `x-admin-token: <ADMIN_TOKEN>` or `Author
 1. Push the repository to GitHub and sign in to [Render](https://render.com/).
 2. Select **New + → Web Service**, connect this repository, and choose the Node runtime.
 3. Set **Build Command** to `npm install` and **Start Command** to `npm start`.
-4. Add environment variables in Render's service settings:
+4. Add environment variables in Render service settings:
    - `ADMIN_TOKEN`: a newly generated random secret (do not reuse a public/example value).
-   - `MUSIC_DIR`: `/var/data/music` if using the persistent disk for local audio; otherwise omit it.
+   - `MUSIC_DIR`: `/var/data/music` when storing local music on the persistent disk; otherwise omit it.
    - `MUSIC_DATA_FILE`: `/var/data/radio.json`.
-5. For persistent JSON and local audio, attach a persistent disk mounted at `/var/data`. Without a disk, Render's instance filesystem is ephemeral and uploaded/edited library data and local music files may be lost on restart or deployment. Disk availability depends on your Render plan.
+5. For persistent JSON and local audio, attach a persistent disk mounted at `/var/data`. Without a disk, Render's instance filesystem is ephemeral and library data/local music may be lost on restart or deployment. Disk availability depends on your Render plan.
 6. Configure the service health-check path as `/health`, then deploy.
 7. Open the Render service URL, connect in the dashboard with `ADMIN_TOKEN`, and add legally licensed sources.
 
@@ -107,13 +105,12 @@ https://YOUR-SERVICE.onrender.com/live.mp3
 https://YOUR-SERVICE.onrender.com/health
 ```
 
-The stream response uses `Content-Type: audio/mpeg` and remains open, continuously sending MP3 frames. Render/proxy connection limits and idle policies depend on the selected service plan; verify long-running listener connections in your deployment. A free/ephemeral service may sleep or lose local data, so use an always-on service and persistent disk for production broadcasting.
+The stream response uses `Content-Type: audio/mpeg` and remains open, continuously sending MP3 frames. Render/proxy connection limits and idle policies depend on the selected service plan; verify long-running listener connections in your deployment. For production broadcasting, use an always-on service and persistent disk.
 
 ## Security and operations
 
-- Never commit `.env` or put the admin token in source code. Set it in Render's secret environment configuration.
-- The dashboard keeps the token in tab-scoped `sessionStorage`; clear it by clearing the field and reconnecting. Use HTTPS in production.
+- Never commit `.env` or put the admin token in source code. Set it in Render's environment configuration.
+- The dashboard keeps the token in tab-scoped `sessionStorage`; use HTTPS in production.
 - Admin endpoints use constant-time token comparison. All library, queue, request moderation, and transport controls require authentication. Public song requests are limited to request submission only.
 - Remote URLs must use HTTP(S) and resolve to public addresses; local paths must resolve inside `MUSIC_DIR`.
-- JSON state is written locally. Protect the Render disk and back up your music metadata.
 - This project does not collect or store IMVU account passwords or Discord credentials.
